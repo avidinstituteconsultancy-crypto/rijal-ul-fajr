@@ -1,0 +1,37 @@
+name: Rijal ul Fajr iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  ios-build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+
+      - name: Check Flutter
+        run: flutter doctor -v
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build iOS application
+        run: flutter build ios --release --no-codesign
+
+      - name: Upload iOS application artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rijal-ul-Fajr-iOS-Unsigned
+          path: build/ios/iphoneos/Runner.app
+          if-no-files-found: error
