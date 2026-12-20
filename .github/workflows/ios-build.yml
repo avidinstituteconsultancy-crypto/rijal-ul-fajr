@@ -1,3 +1,4 @@
+
 name: Rijal ul Fajr iOS Build
 
 on:
@@ -14,10 +15,8 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Check Xcode and Swift
-        run: |
-          xcodebuild -version
-          swift --version
+      - name: Check Xcode
+        run: xcodebuild -version
 
       - name: Install Flutter
         uses: subosito/flutter-action@v2
@@ -28,12 +27,27 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build iOS
+      - name: Build iOS application
         run: flutter build ios --release --no-codesign
 
-      - name: Upload iOS artifact
+      - name: Verify app bundle
+        run: |
+          test -d build/ios/iphoneos/Runner.app
+          test -f build/ios/iphoneos/Runner.app/Info.plist
+          test -f build/ios/iphoneos/Runner.app/Runner
+
+      - name: Package proper IPA on macOS
+        run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          ditto Runner.app Payload/Runner.app
+          ditto -c -k --sequesterRsrc --keepParent Payload "$GITHUB_WORKSPACE/Rijal-ul-Fajr.ipa"
+          cd "$GITHUB_WORKSPACE"
+          unzip -l Rijal-ul-Fajr.ipa | head -40
+
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Rijal-ul-Fajr-iOS-Unsigned
-          path: build/ios/iphoneos/Runner.app
+          name: Rijal-ul-Fajr-IPA
+          path: Rijal-ul-Fajr.ipa
           if-no-files-found: error
