@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /public_profiles/{companionCode} {
+      // A signed-in app user can read public score cards so the live top-50 board
+      // and companion-ID lookup can work. The app uses anonymous Firebase Auth.
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null
+        && companionCode.matches('^[0-9]{8}$')
+        && request.resource.data.companionCode == companionCode
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'companionCode', 'displayName', 'allTimeScore',
+          'totalCompletedPrayers', 'trackedDays', 'todayScore', 'updatedAt'
+        ]);
+
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.companionCode == companionCode
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'companionCode', 'displayName', 'allTimeScore',
+          'totalCompletedPrayers', 'trackedDays', 'todayScore', 'updatedAt'
+        ]);
+
+      allow delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Private cloud backup. A user can access only their own full account data.
+    match /user_accounts/{userId} {
+      allow read, create, update, delete: if request.auth != null
+        && request.auth.uid == userId;
+
+      match /profiles/{profileCode} {
+        allow read, create, update, delete: if request.auth != null
+          && request.auth.uid == userId;
+
+        match /{subcollection}/{document=**} {
+          allow read, create, update, delete: if request.auth != null
+            && request.auth.uid == userId;
+        }
+      }
+    }
+  }
+}
